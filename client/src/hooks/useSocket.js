@@ -8,36 +8,39 @@ import { io } from 'socket.io-client';
  * @returns {{ socket: import('socket.io-client').Socket | null, isConnected: boolean, error: string | null }}
  */
 export default function useSocket() {
-  const socketRef = useRef(null);
+  const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState(null);
+  const socketRef = useRef(null);
 
   useEffect(() => {
-    const socket = io({ reconnection: false });
-    socketRef.current = socket;
+    const s = io({ reconnection: false });
+    socketRef.current = s;
+    setSocket(s);
 
-    socket.on('connect', () => {
+    s.on('connect', () => {
       setIsConnected(true);
       setError(null);
     });
 
-    socket.on('disconnect', () => {
+    s.on('disconnect', () => {
       setIsConnected(false);
     });
 
-    socket.on('connect_error', () => {
+    s.on('connect_error', () => {
       setError('server-unavailable');
       setIsConnected(false);
     });
 
     return () => {
-      socket.off('connect');
-      socket.off('disconnect');
-      socket.off('connect_error');
-      socket.disconnect();
+      s.off('connect');
+      s.off('disconnect');
+      s.off('connect_error');
+      s.disconnect();
       socketRef.current = null;
+      setSocket(null);
     };
   }, []);
 
-  return { socket: socketRef.current, isConnected, error };
+  return { socket, isConnected, error };
 }

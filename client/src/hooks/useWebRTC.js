@@ -6,6 +6,7 @@ import { ICE_CONFIG } from '../utils/constants';
  *
  * @param {import('socket.io-client').Socket | null} socket
  * @param {MediaStream | null} localStream
+ * @param {React.MutableRefObject<MediaStream | null>} externalLocalStreamRef
  * @returns {{
  *   remoteStreams: Map<string, MediaStream>,
  *   peerStates: Map<string, { name: string, audio: boolean, video: boolean }>,
@@ -18,84 +19,91 @@ export default function useWebRTC(socket, localStream, externalLocalStreamRef) {
   const [remoteStreams, setRemoteStreams] = useState(new Map());
   const [peerStates, setPeerStates] = useState(new Map());
 
-  // Use the external ref from useMediaDevices so socket callbacks always read the latest value
-  const localStreamRef = externalLocalStreamRef || useRef(localStream);
+  // Use external ref from useMediaDevices so callbacks always read latest stream
+  const internalStreamRef = useRef(localStream);
+  const localStreamRef = externalLocalStreamRef || internalStreamRef;
   if (!externalLocalStreamRef) {
-    localStreamRef.current = localStream;
+    internalStreamRef.current = localStream;
   }
+
+  // Keep a stable ref to socket so event handlers always use the latest
+  const socketRef = useRef(socket);
+  socketRef.current = socket;
 
   /**
    * Create and configure an RTCPeerConnection for a given peer.
+   * Uses refs internally so this function is stable (no socket/stream dependencies).
    */
-  const createPeerConnection = useCallback(
-    (peerId, peerName) => {
-      // Avoid duplicate connections
-      if (peerConnections.current.has(peerId)) {
-        return peerConnections.current.get(peerId);
-      }
+  const createPeerConnection = useCallback((peerId, peerName) => {
+    // Avoid duplicate connections
+    if (peerConnections.current.has(peerId)) {
+      return peerConnections.current.get(peerId);
+    }
 
-      const pc = new RTCPeerConnection(ICE_CONFIG);
+    const pc = new RTCPeerConnection(ICE_CONFIG);
 
-      // Add all local tracks to the connection
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach((track) => {
-          pc.addTrack(track, localStreamRef.current);
+    // Add all local tracks to the connection
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((track) => {
+        pc.addTrack(track, localStreamRef.current);
+      });
+    }
+
+    // --- ICE candidates ---
+    pc.onicecandidate = (event) => {
+      if (event.candidate && socketRef.current) {
+        socketRef.current.emit('signal:ice-candidate', {
+          targetSocketId: peerId,
+          candidate: event.candidate,
         });
       }
+    };
 
-      // --- ICE candidates ---
-      pc.onicecandidate = (event) => {
-        if (event.candidate && socket) {
-          socket.emit('signal:ice-candidate', {
-            targetSocketId: peerId,
-            candidate: event.candidate,
-          });
+    // --- Remote tracks ---
+    pc.ontrack = (event) => {
+      const [remoteStream] = event.streams;
+      if (remoteStream) {
+        setRemoteStreams((prev) => {
+          const next = new Map(prev);
+          next.set(peerId, remoteStream);
+          return next;
+        });
+      }
+    };
+
+    // --- Connection state monitoring ---
+    // Only clean up on 'closed' (explicit close). For 'failed', log but don't
+    // auto-destroy — STUN-only connections on localhost can transiently fail.
+    pc.oniceconnectionstatechange = () => {
+      const state = pc.iceConnectionState;
+      console.log(`[WebRTC] ICE state for ${peerId}: ${state}`);
+
+      if (state === 'disconnected') {
+        // Transient — might recover. Log only.
+        console.warn(`[WebRTC] Peer ${peerId} ICE disconnected (may recover)`);
+      }
+
+      if (state === 'failed') {
+        // Attempt ICE restart instead of killing the connection
+        console.warn(`[WebRTC] Peer ${peerId} ICE failed — attempting restart`);
+        try {
+          pc.restartIce();
+        } catch (e) {
+          console.error(`[WebRTC] ICE restart failed for ${peerId}:`, e);
         }
-      };
+      }
+    };
 
-      // --- Remote tracks ---
-      pc.ontrack = (event) => {
-        const [remoteStream] = event.streams;
-        if (remoteStream) {
-          setRemoteStreams((prev) => {
-            const next = new Map(prev);
-            next.set(peerId, remoteStream);
-            return next;
-          });
-        }
-      };
+    // Store the connection and peer state
+    peerConnections.current.set(peerId, pc);
+    setPeerStates((prev) => {
+      const next = new Map(prev);
+      next.set(peerId, { name: peerName, audio: true, video: true });
+      return next;
+    });
 
-      // --- Connection state monitoring ---
-      pc.oniceconnectionstatechange = () => {
-        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
-          // Clean up on connection failure
-          pc.close();
-          peerConnections.current.delete(peerId);
-          setRemoteStreams((prev) => {
-            const next = new Map(prev);
-            next.delete(peerId);
-            return next;
-          });
-          setPeerStates((prev) => {
-            const next = new Map(prev);
-            next.delete(peerId);
-            return next;
-          });
-        }
-      };
-
-      // Store the connection and peer state
-      peerConnections.current.set(peerId, pc);
-      setPeerStates((prev) => {
-        const next = new Map(prev);
-        next.set(peerId, { name: peerName, audio: true, video: true });
-        return next;
-      });
-
-      return pc;
-    },
-    [socket],
-  );
+    return pc;
+  }, []); // Stable — uses refs for socket and localStream
 
   /**
    * Called with the list of existing participants when we join a room.
@@ -103,7 +111,8 @@ export default function useWebRTC(socket, localStream, externalLocalStreamRef) {
    */
   const initConnections = useCallback(
     async (participants) => {
-      if (!socket) return;
+      const s = socketRef.current;
+      if (!s) return;
 
       for (const { socketId, name, audio, video } of participants) {
         const pc = createPeerConnection(socketId, name);
@@ -118,7 +127,7 @@ export default function useWebRTC(socket, localStream, externalLocalStreamRef) {
         try {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          socket.emit('signal:offer', {
+          s.emit('signal:offer', {
             targetSocketId: socketId,
             offer: pc.localDescription,
           });
@@ -127,11 +136,11 @@ export default function useWebRTC(socket, localStream, externalLocalStreamRef) {
         }
       }
     },
-    [socket, createPeerConnection],
+    [createPeerConnection],
   );
 
   // ---------------------------------------------------------------------------
-  // Socket event handlers
+  // Socket event handlers — depend ONLY on socket (stable after connect)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (!socket) return;

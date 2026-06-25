@@ -84,22 +84,23 @@ textarea {
   padding: 24px;
 }
 
-.lobby-page .lobby-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.lobby-card {
   width: 100%;
-  max-width: 480px;
-  padding: 40px;
+  max-width: 440px;
+  padding: 48px 40px;
   background: rgba(22, 33, 62, 0.8);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+  text-align: center;
 }
 
-.lobby-page .lobby-form h1 {
-  text-align: center;
+.lobby-logo {
+  margin-bottom: 16px;
+}
+
+.lobby-card h1 {
   font-size: 1.75rem;
   font-weight: 700;
   margin-bottom: 8px;
@@ -109,10 +110,34 @@ textarea {
   background-clip: text;
 }
 
-.lobby-page .lobby-form label {
-  font-size: 0.875rem;
+.lobby-subtitle {
+  font-size: 0.95rem;
   color: var(--text-secondary);
-  font-weight: 500;
+  margin-bottom: 24px;
+}
+
+.error-banner {
+  padding: 14px 16px;
+  background: rgba(233, 69, 96, 0.12);
+  border: 1px solid rgba(233, 69, 96, 0.3);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.lobby-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
 }
 
 .lobby-page input {
@@ -136,7 +161,16 @@ textarea {
   box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.15);
 }
 
-.lobby-page button {
+.lobby-page input.input-error {
+  border-color: var(--accent);
+}
+
+.error-text {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.btn-primary {
   width: 100%;
   padding: 14px 24px;
   font-size: 1rem;
@@ -149,13 +183,43 @@ textarea {
   box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3);
 }
 
-.lobby-page button:hover {
+.btn-primary:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(233, 69, 96, 0.4);
 }
 
-.lobby-page button:active {
+.btn-primary:active {
   transform: translateY(0);
+}
+
+/* ===== Connecting Spinner ===== */
+.connecting-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== Media Warning ===== */
+.media-warning {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 24px;
+  background: rgba(233, 69, 96, 0.9);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  box-shadow: var(--shadow-md);
+  z-index: 100;
 }
 
 /* ===== Room Page ===== */

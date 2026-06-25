@@ -220,13 +220,15 @@ function RoomPage() {
 
   return (
     <div className="room-page">
-      <div className="room-main">
+      <div className="main-area">
         <VideoGrid remoteStreams={remoteStreams} peerStates={peerStates} />
         <SelfView
           localStream={localStream}
           audioEnabled={audioEnabled}
           videoEnabled={videoEnabled}
         />
+      </div>
+      <div className="control-bar-area">
         <ControlBar
           audioEnabled={audioEnabled}
           videoEnabled={videoEnabled}
@@ -235,15 +237,13 @@ function RoomPage() {
           onLeave={handleLeave}
           onCopyLink={handleCopyLink}
         />
-        {linkCopied && (
-          <div className="toast">Ссылка скопирована</div>
-        )}
       </div>
       <ChatPanel
         messages={messages}
         participants={participantsArray}
         onSendMessage={sendMessage}
       />
+      <div className={`copy-toast${linkCopied ? ' visible' : ''}`}>Ссылка скопирована</div>
       {mediaError && (
         <div className="media-warning">
           {mediaError === 'permission-denied'

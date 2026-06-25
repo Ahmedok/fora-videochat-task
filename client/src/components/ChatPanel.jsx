@@ -40,6 +40,8 @@ export default function ChatPanel({ messages, participants, onSendMessage }) {
 
       <div className="input-area">
         <input
+          id="chat-input"
+          name="chat-input"
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}

@@ -8,12 +8,14 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev -w client\" \"npm run dev -w server\"",
+    "dev:lan": "concurrently \"npm run dev:lan -w client\" \"npm run dev:lan -w server\"",
     "build": "npm run build -w client && npm run build -w server",
     "test": "npm run test -w server",
     "test:server": "npm run test -w server",
     "start": "npm run start -w server"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "cross-env": "^10.1.0"
   }
 }

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node src/index.js",
+    "dev:lan": "cross-env HOST=0.0.0.0 node src/index.js",
     "start": "node src/index.js",
     "test": "vitest run",
     "build": "echo 'No build step for server'"

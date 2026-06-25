@@ -43,8 +43,9 @@ import express from 'express';
 
   // Only listen if not imported (for supertest compatibility if needed)
   if (process.env.NODE_ENV !== 'test') {
-    httpServer.listen(PORT, () => {
-      console.log(`Server listening on port ${PORT}`);
+    const HOST = process.env.HOST || 'localhost';
+    httpServer.listen(PORT, HOST, () => {
+      console.log(`Server listening on http://${HOST}:${PORT}`);
     });
   }
 

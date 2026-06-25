@@ -43,6 +43,16 @@ cd client && npm run dev
 
 Откройте http://localhost:5173 в браузере.
 
+## Тестирование в локальной сети (LAN)
+
+```bash
+# Запустить клиент и сервер, доступные по локальной сети
+npm run dev:lan
+```
+
+Откройте `http://<IP-адрес-хоста>:5173` на любом устройстве в той же сети.
+Сервер будет доступен на `0.0.0.0:3001`, клиент проксирует к нему через Vite.
+
 ## Сборка для production
 
 ```bash
@@ -58,11 +68,8 @@ npm start
 ## Тестирование
 
 ```bash
-# Unit-тесты сервера
+# Unit-тесты сервера (54 теста)
 npm test
-
-# E2E-тесты (Playwright)
-cd e2e && npx playwright test
 ```
 
 ## Структура проекта
@@ -83,32 +90,34 @@ fora-videochat/
 │   │   ├── socketHandlers.js # Обработчики Socket.io событий
 │   │   └── validation.js    # Валидация, санитизация
 │   └── __tests__/           # Vitest unit-тесты
-├── e2e/                     # Playwright E2E-тесты
+├── docs/                    # Проектная документация (PRD, TDD, план)
 └── package.json             # npm workspaces (root)
 ```
 
 ## Socket.io протокол
 
 ### Клиент → Сервер
-| Событие | Данные | Описание |
-|---------|--------|----------|
-| `room:join` | `{ roomId, name }` + callback | Присоединение к комнате |
-| `room:leave` | — | Выход из комнаты |
-| `room:media-state` | `{ audio, video }` | Изменение состояния устройств |
-| `chat:message` | `{ text }` | Отправка сообщения |
-| `signal:offer` | `{ targetSocketId, offer }` | WebRTC offer |
-| `signal:answer` | `{ targetSocketId, answer }` | WebRTC answer |
-| `signal:ice-candidate` | `{ targetSocketId, candidate }` | ICE candidate |
+
+| Событие                | Данные                          | Описание                      |
+| ---------------------- | ------------------------------- | ----------------------------- |
+| `room:join`            | `{ roomId, name }` + callback   | Присоединение к комнате       |
+| `room:leave`           | —                               | Выход из комнаты              |
+| `room:media-state`     | `{ audio, video }`              | Изменение состояния устройств |
+| `chat:message`         | `{ text }`                      | Отправка сообщения            |
+| `signal:offer`         | `{ targetSocketId, offer }`     | WebRTC offer                  |
+| `signal:answer`        | `{ targetSocketId, answer }`    | WebRTC answer                 |
+| `signal:ice-candidate` | `{ targetSocketId, candidate }` | ICE candidate                 |
 
 ### Сервер → Клиент
-| Событие | Данные | Описание |
-|---------|--------|----------|
-| `room:joined` | `{ socketId, name, audio, video }` | Новый участник |
-| `room:user-left` | `{ socketId, name }` | Участник вышел |
-| `room:media-state` | `{ socketId, audio, video }` | Смена устройств |
-| `chat:history` | `[{ id, sender, text, timestamp, isSystem }]` | История чата |
-| `chat:message` | `{ id, sender, text, timestamp, isSystem }` | Новое сообщение |
-| `signal:offer/answer/ice-candidate` | SDP/ICE данные | WebRTC сигнализация |
+
+| Событие                             | Данные                                        | Описание            |
+| ----------------------------------- | --------------------------------------------- | ------------------- |
+| `room:joined`                       | `{ socketId, name, audio, video }`            | Новый участник      |
+| `room:user-left`                    | `{ socketId, name }`                          | Участник вышел      |
+| `room:media-state`                  | `{ socketId, audio, video }`                  | Смена устройств     |
+| `chat:history`                      | `[{ id, sender, text, timestamp, isSystem }]` | История чата        |
+| `chat:message`                      | `{ id, sender, text, timestamp, isSystem }`   | Новое сообщение     |
+| `signal:offer/answer/ice-candidate` | SDP/ICE данные                                | WebRTC сигнализация |
 
 ## Известные ограничения
 
@@ -120,4 +129,4 @@ fora-videochat/
 
 ## Автор
 
-**Ахмед Сарваров** — ForaSoft тестовое задание
+**Асылжан Саринов (Ahmedok)** — ForaSoft тестовое задание

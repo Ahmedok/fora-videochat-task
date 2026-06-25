@@ -31,11 +31,13 @@ function RoomPage() {
   const [joined, setJoined] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const joinedRef = useRef(false);
+  const pendingParticipants = useRef(null);
 
   // Hooks
   const { socket, isConnected, error: socketError } = useSocket();
   const {
     localStream,
+    localStreamRef,
     audioEnabled,
     videoEnabled,
     toggleAudio,
@@ -43,7 +45,7 @@ function RoomPage() {
     error: mediaError,
     initMedia,
   } = useMediaDevices();
-  const { remoteStreams, peerStates, peerConnections, initConnections } = useWebRTC(socket, localStream);
+  const { remoteStreams, peerStates, peerConnections, initConnections } = useWebRTC(socket, localStream, localStreamRef);
   const { messages, sendMessage } = useChat(socket);
 
   // Handle socket connection error
@@ -68,12 +70,9 @@ function RoomPage() {
         // Initialize media
         await initMedia();
 
-        // Connect to existing peers
+        // Store participants for connection once media is ready
         if (response.participants && response.participants.length > 0) {
-          // Small delay to ensure local stream is ready
-          setTimeout(() => {
-            initConnections(response.participants);
-          }, 500);
+          pendingParticipants.current = response.participants;
         }
       } else if (response.error === 'room-full') {
         setRoomError('room-full');
@@ -81,7 +80,16 @@ function RoomPage() {
         setRoomError('server-unavailable');
       }
     });
-  }, [socket, isConnected, name, roomId, dispatch, initMedia, initConnections]);
+  }, [socket, isConnected, name, roomId, dispatch, initMedia]);
+
+  // Connect to existing peers once localStream is available
+  useEffect(() => {
+    if (localStream && pendingParticipants.current) {
+      const participants = pendingParticipants.current;
+      pendingParticipants.current = null;
+      initConnections(participants);
+    }
+  }, [localStream, initConnections]);
 
   // Update participants in context when peerStates change
   useEffect(() => {

@@ -13,14 +13,16 @@ import { ICE_CONFIG } from '../utils/constants';
  *   initConnections: (participants: Array<{ socketId: string, name: string, audio: boolean, video: boolean }>) => void
  * }}
  */
-export default function useWebRTC(socket, localStream) {
+export default function useWebRTC(socket, localStream, externalLocalStreamRef) {
   const peerConnections = useRef(new Map());
   const [remoteStreams, setRemoteStreams] = useState(new Map());
   const [peerStates, setPeerStates] = useState(new Map());
 
-  // Keep a ref to localStream so socket callbacks always read the latest value
-  const localStreamRef = useRef(localStream);
-  localStreamRef.current = localStream;
+  // Use the external ref from useMediaDevices so socket callbacks always read the latest value
+  const localStreamRef = externalLocalStreamRef || useRef(localStream);
+  if (!externalLocalStreamRef) {
+    localStreamRef.current = localStream;
+  }
 
   /**
    * Create and configure an RTCPeerConnection for a given peer.

@@ -17,6 +17,7 @@ import { useState, useRef, useCallback } from 'react';
  */
 export default function useMediaDevices() {
   const localStreamRef = useRef(null);
+  const [localStream, setLocalStream] = useState(null);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [videoEnabled, setVideoEnabled] = useState(false);
   const [error, setError] = useState(null);
@@ -50,6 +51,7 @@ export default function useMediaDevices() {
       });
 
       localStreamRef.current = stream;
+      setLocalStream(stream);
       setAudioEnabled(true);
       setVideoEnabled(true);
       setError(null);
@@ -70,6 +72,7 @@ export default function useMediaDevices() {
             video: false,
           });
           localStreamRef.current = audioStream;
+          setLocalStream(audioStream);
           setAudioEnabled(true);
           setVideoEnabled(false);
           setError(null);
@@ -83,6 +86,7 @@ export default function useMediaDevices() {
               video: true,
             });
             localStreamRef.current = videoStream;
+            setLocalStream(videoStream);
             setAudioEnabled(false);
             setVideoEnabled(true);
             setError(null);
@@ -178,7 +182,8 @@ export default function useMediaDevices() {
   }, []);
 
   return {
-    localStream: localStreamRef.current,
+    localStream,
+    localStreamRef,
     audioEnabled,
     videoEnabled,
     toggleAudio,

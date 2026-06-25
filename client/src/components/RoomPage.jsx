@@ -252,12 +252,18 @@ function RoomPage() {
         onSendMessage={sendMessage}
       />
       <div className={`copy-toast${linkCopied ? ' visible' : ''}`}>Ссылка скопирована</div>
-      {mediaError && (
+      {mediaError && mediaError !== 'no-camera' && mediaError !== 'no-microphone' && (
         <div className="media-warning">
           {mediaError === 'permission-denied'
             ? 'Нет доступа к камере/микрофону. Разрешите доступ в настройках браузера.'
             : 'Камера и микрофон не найдены.'}
         </div>
+      )}
+      {mediaError === 'no-camera' && (
+        <div className="media-info">Камера не найдена — используется только микрофон</div>
+      )}
+      {mediaError === 'no-microphone' && (
+        <div className="media-info">Микрофон не найден — используется только камера</div>
       )}
     </div>
   );

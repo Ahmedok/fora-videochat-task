@@ -58,49 +58,45 @@ export default function useMediaDevices() {
       attachTrackEndedListeners(stream);
       return stream;
     } catch (err) {
-      // If both were denied / not found, try partial fallbacks
+      // Permission denied — no fallback possible
       if (err.name === 'NotAllowedError') {
         setError('permission-denied');
         return null;
       }
 
-      if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
-        // Try audio-only
+      // For any other error (NotFoundError, NotReadableError, OverconstrainedError, etc.),
+      // try partial fallbacks: audio-only first, then video-only
+      try {
+        const audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: false,
+        });
+        localStreamRef.current = audioStream;
+        setLocalStream(audioStream);
+        setAudioEnabled(true);
+        setVideoEnabled(false);
+        setError('no-camera');
+        attachTrackEndedListeners(audioStream);
+        return audioStream;
+      } catch {
+        // Audio-only also failed, try video-only
         try {
-          const audioStream = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-            video: false,
+          const videoStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: true,
           });
-          localStreamRef.current = audioStream;
-          setLocalStream(audioStream);
-          setAudioEnabled(true);
-          setVideoEnabled(false);
-          setError(null);
-          attachTrackEndedListeners(audioStream);
-          return audioStream;
-        } catch (audioErr) {
-          // Try video-only
-          try {
-            const videoStream = await navigator.mediaDevices.getUserMedia({
-              audio: false,
-              video: true,
-            });
-            localStreamRef.current = videoStream;
-            setLocalStream(videoStream);
-            setAudioEnabled(false);
-            setVideoEnabled(true);
-            setError(null);
-            attachTrackEndedListeners(videoStream);
-            return videoStream;
-          } catch {
-            setError('no-devices');
-            return null;
-          }
+          localStreamRef.current = videoStream;
+          setLocalStream(videoStream);
+          setAudioEnabled(false);
+          setVideoEnabled(true);
+          setError('no-microphone');
+          attachTrackEndedListeners(videoStream);
+          return videoStream;
+        } catch {
+          setError('no-devices');
+          return null;
         }
       }
-
-      setError('no-devices');
-      return null;
     }
   }, [attachTrackEndedListeners]);
 

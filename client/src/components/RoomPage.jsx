@@ -17,7 +17,16 @@ function RoomPage() {
   const location = useLocation();
   const { dispatch } = useRoom();
 
-  const name = location.state?.name;
+  // Read name from navigation state ONCE, then clear it so refresh doesn't auto-rejoin
+  const nameRef = useRef(location.state?.name || null);
+  const name = nameRef.current;
+
+  // Clear history state immediately to prevent persistence across refresh
+  useEffect(() => {
+    if (location.state?.name) {
+      window.history.replaceState({}, '');
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Redirect to lobby if no name
   useEffect(() => {
